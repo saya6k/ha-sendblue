@@ -11,6 +11,7 @@ from homeassistant.const import CONF_WEBHOOK_ID
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util import dt as dt_util
 
 from .api import SendblueClient, SendblueError
 from .const import (
@@ -23,6 +24,7 @@ from .const import (
     CONF_WEBHOOK_SECRET,
     DOMAIN,
     EVENT_MESSAGE_RECEIVED,
+    NOTIFICATION_CONTEXT_MAX_AGE,
     SUBENTRY_RECIPIENT,
 )
 
@@ -159,6 +161,7 @@ async def _async_assist_reply(
             context=Context(),
             language=language,
             agent_id=agent_id,
+            extra_system_prompt=_notification_context(entry, sender),
         )
         speech = result.response.speech.get("plain", {}).get("speech", "")
     except Exception:
@@ -174,6 +177,22 @@ async def _async_assist_reply(
         )
     except SendblueError as err:
         _LOGGER.warning("Cannot send Assist reply: %s", err)
+
+
+def _notification_context(entry: ConfigEntry, sender: str) -> str | None:
+    """Describe the notifications this person may be replying to."""
+    cutoff = dt_util.utcnow() - NOTIFICATION_CONTEXT_MAX_AGE
+    recent = [
+        f"- {dt_util.as_local(sent_at):%Y-%m-%d %H:%M}: {text.replace('\n', ' ')}"
+        for sent_at, text in entry.runtime_data.sent_notifications.get(sender.lower(), ())
+        if sent_at >= cutoff
+    ]
+    if not recent:
+        return None
+    return (
+        "Home Assistant recently sent this person these notifications by iMessage, "
+        "oldest first. Their message may be a reply to one of them.\n" + "\n".join(recent)
+    )
 
 
 def _resolve_agent(hass: HomeAssistant, entry: ConfigEntry) -> tuple[str, str]:

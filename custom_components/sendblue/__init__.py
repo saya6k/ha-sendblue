@@ -1,7 +1,8 @@
 """The Sendblue integration."""
 
-from collections import deque
+from collections import defaultdict, deque
 from dataclasses import dataclass, field
+from datetime import datetime
 
 import voluptuous as vol
 from homeassistant.components.notify import DOMAIN as NOTIFY_DOMAIN
@@ -21,6 +22,7 @@ from .const import (
     CONF_API_SECRET_KEY,
     CONF_WEBHOOK_BASE_URL,
     DOMAIN,
+    NOTIFICATION_CONTEXT_SIZE,
     SEND_STYLES,
     SERVICE_SEND_MESSAGE,
 )
@@ -43,6 +45,10 @@ class SendblueRuntimeData:
     coordinator: SendblueCoordinator
     # Sendblue retries on 5xx; remember recent handles to act once.
     seen_handles: deque[str] = field(default_factory=lambda: deque(maxlen=256))
+    # Address -> (sent at, text) of notifications sent to that recipient.
+    sent_notifications: defaultdict[str, deque[tuple[datetime, str]]] = field(
+        default_factory=lambda: defaultdict(lambda: deque(maxlen=NOTIFICATION_CONTEXT_SIZE))
+    )
 
 
 type SendblueConfigEntry = ConfigEntry[SendblueRuntimeData]

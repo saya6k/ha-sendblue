@@ -1,5 +1,7 @@
 """Constants for the Sendblue integration."""
 
+from datetime import timedelta
+
 DOMAIN = "sendblue"
 
 CONF_API_KEY_ID = "api_key_id"
@@ -33,3 +35,8 @@ SEND_STYLES = [
 ]
 
 EVENT_MESSAGE_RECEIVED = "sendblue_message_received"
+
+# Recent notifications per recipient, handed to Assist so a reply such as
+# "who was it?" can refer to them.
+NOTIFICATION_CONTEXT_SIZE = 10
+NOTIFICATION_CONTEXT_MAX_AGE = timedelta(hours=1)

@@ -88,7 +88,7 @@ triggers:
 
 ### Assist
 
-iMessages from recipients with **Allow Assist** turned on are passed to Assist, and the answer is texted back from the number they wrote to. By default the conversation agent and language of your preferred Assist pipeline are used; pick a different agent under the integration's **Configure** button. Assist can only control entities you have [exposed to Assist](https://www.home-assistant.io/voice_control/voice_remote_expose_devices/). Each person keeps their conversation context for 5 minutes. The built-in agent is strict about wording; in Korean, for example, it understands "지금 몇 시야" but not "지금 몇시야?". An LLM-based agent is more forgiving.
+iMessages from recipients with **Allow Assist** turned on are passed to Assist, and the answer is texted back from the number they wrote to. By default the conversation agent and language of your preferred Assist pipeline are used; pick a different agent under the integration's **Configure** button. Assist can only control entities you have [exposed to Assist](https://www.home-assistant.io/voice_control/voice_remote_expose_devices/). Each person keeps their conversation context for 5 minutes. The notifications sent to that person in the last hour (up to 10) are passed to the agent too, so they can answer a doorbell alert with "who was it?". Only LLM-based agents use them; the built-in agent ignores them. The built-in agent is strict about wording; in Korean, for example, it understands "지금 몇 시야" but not "지금 몇시야?". An LLM-based agent is more forgiving.
 
 ## Reference
 
