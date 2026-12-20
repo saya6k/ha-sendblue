@@ -133,6 +133,8 @@ async def test_send_errors_are_translated(
         )
 
     assert err.value.translation_key == translation_key
+    # A failed send is not offered to Assist as something the person saw.
+    assert MOM not in setup_entry.runtime_data.sent_notifications
 
 
 async def test_rejected_credentials_on_send_start_reauth(

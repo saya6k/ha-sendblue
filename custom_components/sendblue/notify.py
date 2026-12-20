@@ -6,6 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import SendblueConfigEntry
 from .api import (
@@ -90,6 +91,7 @@ class SendblueNotifyEntity(NotifyEntity):
             # The shared line may have moved; refresh before the next try.
             await runtime.coordinator.async_request_refresh()
             raise _error("send_failed", {"error": str(err)}) from err
+        runtime.sent_notifications[self._address].append((dt_util.utcnow(), content))
 
 
 def _error(key: str, placeholders: dict[str, str] | None = None) -> HomeAssistantError:

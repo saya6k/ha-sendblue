@@ -1,5 +1,6 @@
 """Tests for the incoming message webhook and Assist replies."""
 
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -7,6 +8,7 @@ import pytest
 from homeassistant.components.conversation import ConversationResult
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import intent
+from homeassistant.util import dt as dt_util
 
 from custom_components.sendblue.api import SendblueClient
 from tests.vendor.ha_common import async_capture_events
@@ -351,3 +353,44 @@ async def test_pipeline_any_language_falls_back_to_system_language(
         await hass.async_block_till_done()
 
     assert converse.call_args.kwargs["language"] == hass.config.language
+
+
+async def test_assist_sees_recent_notifications(
+    hass: HomeAssistant, assist_client, converse
+) -> None:
+    await hass.services.async_call(
+        "notify",
+        "send_message",
+        {"entity_id": "notify.mom", "title": "Front door", "message": "The door was opened."},
+        blocking=True,
+    )
+
+    await assist_client.post(URL, json=_payload(content="Who was it?"), headers=HEADERS)
+    await hass.async_block_till_done()
+
+    prompt = converse.call_args.kwargs["extra_system_prompt"]
+    assert prompt.endswith(": Front door The door was opened.")
+
+
+async def test_assist_gets_no_notification_context_without_notifications(
+    hass: HomeAssistant, assist_client, converse
+) -> None:
+    await assist_client.post(URL, json=_payload(), headers=HEADERS)
+    await hass.async_block_till_done()
+
+    assert converse.call_args.kwargs["extra_system_prompt"] is None
+
+
+async def test_assist_ignores_notifications_older_than_an_hour(
+    hass: HomeAssistant, assist_client, mock_entry, converse
+) -> None:
+    sent = mock_entry.runtime_data.sent_notifications[MOM]
+    sent.append((dt_util.utcnow() - timedelta(hours=2), "Old news"))
+    sent.append((dt_util.utcnow(), "Fresh news"))
+
+    await assist_client.post(URL, json=_payload(), headers=HEADERS)
+    await hass.async_block_till_done()
+
+    prompt = converse.call_args.kwargs["extra_system_prompt"]
+    assert "Fresh news" in prompt
+    assert "Old news" not in prompt
