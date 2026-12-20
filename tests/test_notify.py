@@ -2,7 +2,6 @@
 
 import pytest
 from homeassistant.components.notify import DOMAIN as NOTIFY_DOMAIN
-from homeassistant.components.notify import SERVICE_SEND_MESSAGE
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -14,6 +13,9 @@ from custom_components.sendblue.const import DOMAIN
 from .conftest import LINE, MOM
 
 ENTITY_ID = "notify.mom"
+# notify's SERVICE_SEND_MESSAGE is deprecated (removed in 2028.2) and its
+# NotifyService replacement only exists from 2026.11, above this floor.
+SERVICE_SEND_MESSAGE = "send_message"
 SEND_URL = f"{BASE_URL}/api/send-message"
 
 
