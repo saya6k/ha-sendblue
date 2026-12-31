@@ -1,5 +1,7 @@
 """Notify entities, one per recipient."""
 
+from typing import Any
+
 from homeassistant.components.notify import NotifyEntity
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant
@@ -53,7 +55,9 @@ class SendblueNotifyEntity(NotifyEntity):
         self._attr_unique_id = f"{subentry.subentry_id}_notify"
         self._attr_device_info = recipient_device_info(subentry)
 
-    async def async_send_message(self, message: str, title: str | None = None) -> None:
+    async def async_send_message(
+        self, message: str, title: str | None = None, **kwargs: Any
+    ) -> None:
         await self.async_send_rich_message(message, title)
 
     async def async_send_rich_message(
