@@ -9,6 +9,7 @@ from homeassistant.helpers import device_registry as dr
 
 from custom_components.sendblue.api import BASE_URL
 from custom_components.sendblue.const import DOMAIN
+from custom_components.sendblue.notify import SendblueNotifyEntity
 
 from .conftest import LINE, MOM
 
@@ -54,6 +55,25 @@ async def test_notify_send_message_joins_title_and_uses_current_line(
         SERVICE_SEND_MESSAGE,
         {ATTR_ENTITY_ID: ENTITY_ID, "message": "Door opened", "title": "Home"},
         blocking=True,
+    )
+
+    assert _sent_bodies(mock_api) == [
+        {"number": MOM, "from_number": LINE, "content": "Home\nDoor opened"}
+    ]
+
+
+async def test_notify_send_message_accepts_extra_kwargs(
+    hass: HomeAssistant, setup_entry, mock_api
+) -> None:
+    mock_api.post(SEND_URL, status=202, json={"status": "QUEUED"})
+    subentry = next(iter(setup_entry.subentries.values()))
+    entity = SendblueNotifyEntity(setup_entry, subentry)
+    entity.hass = hass
+
+    await entity.async_send_message(
+        "Door opened",
+        title="Home",
+        media={"url": "https://ha.example.com/local/door.jpg"},
     )
 
     assert _sent_bodies(mock_api) == [
